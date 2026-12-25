@@ -40,6 +40,7 @@ export default class TextPrompt extends Prompt {
       this.placeholder = false;
       this.rendered = this.transform.render(v);
     }
+    this.error = false;
     this._value = v;
     this.fire();
   }
@@ -128,8 +129,6 @@ export default class TextPrompt extends Prompt {
     let s2 = this.value.slice(this.cursor);
     this.value = `${s1}${s2}`;
     this.red = false;
-    this.outputError = '';
-    this.error = false;
     if (this.isCursorAtStart()) {
       this.cursorOffset = 0
     } else {
@@ -145,8 +144,6 @@ export default class TextPrompt extends Prompt {
     let s2 = this.value.slice(this.cursor+1);
     this.value = `${s1}${s2}`;
     this.red = false;
-    this.outputError = '';
-    this.error = false;
     if (this.isCursorAtEnd()) {
       this.cursorOffset = 0;
     } else {
@@ -188,9 +185,13 @@ export default class TextPrompt extends Prompt {
   render() {
     if (this.closed) return;
     if (!this.firstRender) {
-      if (this.outputError)
-        this.out.write(cursor.down(lines(this.outputError, this.out.columns) - 1) + clear(this.outputError, this.out.columns));
-      this.out.write(clear(this.outputText, this.out.columns));
+      const previous = this.outputText + this.outputError;
+      if (this.outputError) {
+        // The error starts on the input line, and the cursor was restored before it.
+        const rows = lines(previous, this.out.columns) - lines(this.outputText, this.out.columns);
+        this.out.write(cursor.move(0, rows));
+      }
+      this.out.write(clear(previous, this.out.columns));
     }
     super.render();
     this.outputError = '';
